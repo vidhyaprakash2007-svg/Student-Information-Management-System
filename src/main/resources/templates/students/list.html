@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Student Information System</title>
+</head>
+<body>
+    <h1>Student Information System</h1>
+    <h2>Registered Students</h2>
+
+    <p>Total Students: <span th:text="${studentCount}">0</span></p>
+
+    <a href="/students/new">Register New Student</a>
+
+    <table border="1">
+        <tr>
+            <th>ID</th>
+            <th>Name</th>
+            <th>Email</th>
+            <th>Phone</th>
+            <th>Department</th>
+        </tr>
+        <tr th:each="student : ${students}">
+            <td th:text="${student.id}"></td>
+            <td th:text="${student.name}"></td>
+            <td th:text="${student.email}"></td>
+            <td th:text="${student.phone}"></td>
+            <td th:text="${student.department}"></td>
+        </tr>
+    </table>
+</body>
+</html>

@@ -2,7 +2,7 @@
 package com.studentinfo.controller;
 
 import com.studentinfo.model.Student;
-import com.studentinfo.repository.StudentRepository;
+import com.studentinfo.repository.StudentRepo;
 import jakarta.validation.Valid;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
@@ -13,10 +13,10 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 @Controller
 public class StudentController {
 
-    private final StudentRepository studentRepository;
+    private final StudentRepo studentRepo;
 
-    public StudentController(StudentRepository studentRepository) {
-        this.studentRepository = studentRepository;
+    public StudentController(StudentRepo studentRepo) {
+        this.studentRepo = studentRepo;
     }
 
     @GetMapping("/")
@@ -26,8 +26,8 @@ public class StudentController {
 
     @GetMapping("/students")
     public String listStudents(Model model) {
-        model.addAttribute("students", studentRepository.findAll());
-        model.addAttribute("studentCount", studentRepository.count());
+        model.addAttribute("students", studentRepo.findAll());
+        model.addAttribute("studentCount", studentRepo.count());
         return "list";
     }
 
@@ -40,12 +40,14 @@ public class StudentController {
 
     @PostMapping("/students")
     public String saveStudent(
-            @Valid @ModelAttribute Student student,
+            @Valid @ModelAttribute("student") Student student,
             BindingResult result,
             Model model,
             RedirectAttributes redirectAttributes) {
 
-        if (studentRepository.existsByEmail(student.getEmail())) {
+        if (student.getEmail() != null
+                && !student.getEmail().isBlank()
+                && studentRepo.existsByEmail(student.getEmail())) {
             result.rejectValue(
                 "email",
                 "duplicate",
@@ -58,7 +60,8 @@ public class StudentController {
             return "form";
         }
 
-        studentRepository.save(student);
+        studentRepo.save(student);
+
         redirectAttributes.addFlashAttribute(
             "successMessage",
             "Student registered successfully."
@@ -68,8 +71,11 @@ public class StudentController {
     }
 
     @GetMapping("/students/{id}/edit")
-    public String editStudent(@PathVariable Long id, Model model) {
-        Student student = studentRepository.findById(id)
+    public String editStudent(
+            @PathVariable Long id,
+            Model model) {
+
+        Student student = studentRepo.findById(id)
             .orElseThrow(() ->
                 new IllegalArgumentException("Invalid student ID: " + id)
             );
@@ -83,15 +89,26 @@ public class StudentController {
     @PostMapping("/students/{id}/edit")
     public String updateStudent(
             @PathVariable Long id,
-            @Valid @ModelAttribute Student student,
+            @Valid @ModelAttribute("student") Student student,
             BindingResult result,
             Model model,
             RedirectAttributes redirectAttributes) {
 
-        Student existing = studentRepository.findById(id)
+        Student existing = studentRepo.findById(id)
             .orElseThrow(() ->
                 new IllegalArgumentException("Invalid student ID: " + id)
             );
+
+        if (student.getEmail() != null
+                && !student.getEmail().isBlank()
+                && studentRepo.existsByEmail(student.getEmail())
+                && !student.getEmail().equals(existing.getEmail())) {
+            result.rejectValue(
+                "email",
+                "duplicate",
+                "This email is already registered"
+            );
+        }
 
         if (result.hasErrors()) {
             model.addAttribute("pageTitle", "Edit Student");
@@ -103,7 +120,7 @@ public class StudentController {
         existing.setPhone(student.getPhone());
         existing.setDepartment(student.getDepartment());
 
-        studentRepository.save(existing);
+        studentRepo.save(existing);
 
         redirectAttributes.addFlashAttribute(
             "successMessage",
@@ -118,13 +135,15 @@ public class StudentController {
             @PathVariable Long id,
             RedirectAttributes redirectAttributes) {
 
-        studentRepository.deleteById(id);
-
-        redirectAttributes.addFlashAttribute(
-            "successMessage",
-            "Student deleted."
-        );
+        if (studentRepo.existsById(id)) {
+            studentRepo.deleteById(id);
+            redirectAttributes.addFlashAttribute(
+                "successMessage",
+                "Student deleted successfully."
+            );
+        }
 
         return "redirect:/students";
     }
 }
+

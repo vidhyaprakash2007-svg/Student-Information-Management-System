@@ -26,14 +26,14 @@ public class StudentController {
     public String listStudents(Model model) {
         model.addAttribute("students", studentRepository.findAll());
         model.addAttribute("studentCount", studentRepository.count());
-        return "students/list";
+        return "list";
     }
 
     @GetMapping("/students/new")
     public String newStudent(Model model) {
         model.addAttribute("student", new Student());
         model.addAttribute("pageTitle", "Register Student");
-        return "students/form";
+       return "form";
     }
 
     @PostMapping("/students")
@@ -46,7 +46,7 @@ public class StudentController {
         }
         if (result.hasErrors()) {
             model.addAttribute("pageTitle", "Register Student");
-            return "students/form";
+           return "form";
         }
         studentRepository.save(student);
         redirectAttributes.addFlashAttribute("successMessage", "Student registered successfully.");
